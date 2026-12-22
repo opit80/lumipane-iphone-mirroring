@@ -9,7 +9,7 @@ It plays the phone's sound, moves files and the clipboard between the two, takes
 recordings, and can turn an iPad into a second monitor for the PC. No Mac,
 no jailbreak and no account, and your screen and files stay on your own devices.
 
-**[Build it from source](Building-from-Source.md)** (there is no ready-made installer yet)
+**[Download the latest version](https://github.com/opit80/lumipane-iphone-mirroring/releases/latest)**
 
 ## Using Lumipane
 

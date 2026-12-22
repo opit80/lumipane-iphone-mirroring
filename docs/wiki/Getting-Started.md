@@ -15,12 +15,19 @@ on. On an older version Lumipane says *Update to iOS 27* (or iPadOS 27).
 
 ## Install
 
-There is no ready-made installer yet: build Lumipane from source, as in
-[Building from source](Building-from-Source.md).
+Download **Lumipane-Setup-x.y.z.exe** from the
+[latest release](https://github.com/opit80/lumipane-iphone-mirroring/releases/latest) and run
+it. It installs for your user only, without administrator rights, and adds a
+Start-menu shortcut and an uninstaller.
+
+Prefer not to install? **Lumipane-x.y.z-portable.zip** runs from any folder. To build
+it yourself, see [Building from source](Building-from-Source.md).
 
 Install **Apple Devices** too, if it isn't there yet.
 
-> Lumipane isn't code-signed. With **Smart App Control** on, Windows may block
+> Lumipane isn't code-signed, so SmartScreen may warn the first time: choose
+> **More info › Run anyway**. `SHA256SUMS.txt` in the release lets you check the
+> download first. With **Smart App Control** on, Windows may block
 > it: see [Troubleshooting](Troubleshooting.md).
 
 ## First connection

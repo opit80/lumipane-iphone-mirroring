@@ -63,23 +63,19 @@ You need:
   Microsoft Store, for the USB driver
 - a cable for the first connection
 
-**1. Build it.** There is no ready-made installer yet. Install
-[Rust, the Visual Studio Build Tools and LLVM](docs/wiki/Building-from-Source.md#tools),
-then:
-
-```powershell
-git clone https://github.com/opit80/lumipane-iphone-mirroring
-cd lumipane-iphone-mirroring
-powershell -ExecutionPolicy Bypass -File packaging\get-ffmpeg.ps1
-.\build.cmd run   # builds Lumipane, then opens it
-```
+**1. Install it.** Download **Lumipane-Setup** from the
+[latest release](https://github.com/opit80/lumipane-iphone-mirroring/releases/latest)
+and run it; no administrator rights needed. The **portable** zip there runs from any
+folder. Lumipane isn't code-signed, so Windows may warn the first time: choose
+*More info › Run anyway*.
 
 **2. Connect.** Plug in the iPhone, unlock it and tap **Trust**. Then turn on
 *Settings › Privacy & Security › Developer Mode*. Lumipane's welcome screen
 ticks off each step as it happens.
 
 Stuck? See [Getting started](docs/wiki/Getting-Started.md) and
-[Troubleshooting](docs/wiki/Troubleshooting.md).
+[Troubleshooting](docs/wiki/Troubleshooting.md). To build it yourself, see
+[Building from source](docs/wiki/Building-from-Source.md).
 
 ## From the terminal
 
@@ -87,7 +83,7 @@ While the window is open, `Lumipane.exe` also takes commands. They work in any
 app on the phone:
 
 ```powershell
-cd target\release
+cd "$env:LOCALAPPDATA\Programs\Lumipane"   # or the portable folder
 .\Lumipane.exe screenshot shot.png
 .\Lumipane.exe tap 200 430
 .\Lumipane.exe type "hello from the PC"

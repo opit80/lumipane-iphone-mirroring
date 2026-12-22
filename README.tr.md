@@ -65,23 +65,18 @@ Gerekenler:
   [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k)
 - ilk bağlantı için kablo
 
-**1. Derle.** Hazır kurulum dosyası henüz yok.
-[Rust, Visual Studio Build Tools ve LLVM'i](docs/wiki/Building-from-Source.md#tools)
-kur, sonra:
-
-```powershell
-git clone https://github.com/opit80/lumipane-iphone-mirroring
-cd lumipane-iphone-mirroring
-powershell -ExecutionPolicy Bypass -File packaging\get-ffmpeg.ps1
-.\build.cmd run   # Lumipane'i derler, sonra açar
-```
+**1. Kur.** [Son sürümden](https://github.com/opit80/lumipane-iphone-mirroring/releases/latest)
+**Lumipane-Setup** dosyasını indirip çalıştır; yönetici izni gerekmez. Oradaki
+**portable** zip ise kurulum istemez, her klasörden çalışır. Lumipane kod imzalı
+olmadığı için Windows ilk açılışta uyarabilir: *Ek bilgi › Yine de çalıştır*'ı seç.
 
 **2. Bağlan.** iPhone'u tak, kilidini aç ve **Güven**'e dokun. Ardından
 *Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu*'nu aç. Lumipane'in karşılama
 ekranı biten adımları işaretler.
 
 Takıldın mı? [Başlangıç](docs/wiki/Getting-Started.md) ve
-[Sorun giderme](docs/wiki/Troubleshooting.md) sayfalarına bak (İngilizce).
+[Sorun giderme](docs/wiki/Troubleshooting.md) sayfalarına bak (İngilizce). Kendin derlemek istersen:
+[Kaynaktan derleme](docs/wiki/Building-from-Source.md).
 
 ## Terminalden kullanım
 
@@ -89,7 +84,7 @@ Pencere açıkken `Lumipane.exe` komut da alır. Komutlar telefondaki her uygula
 çalışır:
 
 ```powershell
-cd target\release
+cd "$env:LOCALAPPDATA\Programs\Lumipane"   # ya da portable klasörü
 .\Lumipane.exe screenshot shot.png
 .\Lumipane.exe tap 200 430
 .\Lumipane.exe type "bilgisayardan merhaba"

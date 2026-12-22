@@ -122,7 +122,7 @@ Using it
   - One clipboard: copy text or pictures on the PC and paste on the iPhone
     (Ctrl+V in Lumipane), copy on the iPhone and paste on the PC. Files
     copied in Explorer go over with Ctrl+V in Lumipane.
-  - The power button on the bar disconnects (the iPhone is left alone until
+  - The link button on the bar disconnects (the iPhone is left alone until
     you connect again). The disconnected screen lists your iPhones: click
     one to mirror it, or Forget it.
   - After one USB connection, unplug: Lumipane continues over Wi-Fi (same
