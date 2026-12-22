@@ -7,7 +7,10 @@
 mod linux;
 
 use std::{
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -38,6 +41,7 @@ use crate::{
 };
 
 pub mod panel;
+mod shutdown;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Request {
@@ -49,6 +53,9 @@ const REQUEST_CHANGED: &str = "connection preference changed";
 const DDI_RETRY: &str = "Developer Disk Image installed, reconnecting";
 const DISPLAY_SERVICE: &str = "com.apple.coredevice.displayservice";
 const VIDEO_PT: u8 = 100;
+/// Starting the stream takes well under a second; a phone that doesn't answer
+/// must not hold up disconnecting for long.
+const START_GRACE: Duration = Duration::from_secs(2);
 const WIFI_DISCOVERY: Duration = Duration::from_secs(4);
 /// Bounds the tunnel of the automatic Wi-Fi attempt, so USB still gets its turn.
 const WIFI_FIRST_TUNNEL: Duration = Duration::from_secs(15);
@@ -378,7 +385,12 @@ pub fn start<S: MediaSink>(
             .build()
             .expect("tokio runtime");
         #[cfg(not(target_os = "linux"))]
-        rt.block_on(session_loop(sink, on_event, opts, chans, kf, stats));
+        {
+            rt.block_on(session_loop(sink, on_event, opts, chans, kf, stats));
+            // The phone has been let go: closing must not wait for a Wi-Fi
+            // search still running on a blocking thread.
+            rt.shutdown_background();
+        }
         #[cfg(target_os = "linux")]
         rt.block_on(linux::run_network(session_loop(sink, on_event, opts, chans, kf, stats)));
     })?;
@@ -403,6 +415,17 @@ struct Channels {
     panel: panel::Shared,
     panel_rx: Arc<tokio::sync::Mutex<mpsc::Receiver<panel::Command>>>,
     orientation: watch::Sender<Option<orientation::Connection>>,
+}
+
+/// [`turned_off`], but not while the phone is being asked to start streaming:
+/// given up on halfway, it would go on sharing its screen with no one there to
+/// stop it. Once started, the session ends the usual way and stops it.
+async fn turned_off_between(want: watch::Receiver<bool>, starting: &AtomicBool) {
+    turned_off(want).await;
+    let limit = tokio::time::Instant::now() + START_GRACE;
+    while starting.load(Ordering::Relaxed) && tokio::time::Instant::now() < limit {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
 }
 
 /// Resolves when the user turns the connection off.
@@ -547,9 +570,10 @@ async fn run_once<S: MediaSink>(
     let selection = request.borrow_and_update().clone();
     let target = selection.target.clone();
     let extras = UsbExtras::from_env();
+    let starting = AtomicBool::new(false);
     let prepared = tokio::select! {
         r = async {
-            let setup = prepare(on_event, opts, target.as_deref(), selection.transport, extras, wifi_first);
+            let setup = prepare(on_event, opts, target.as_deref(), selection.transport, extras, wifi_first, &starting);
             #[cfg(not(target_os = "linux"))]
             if selection.transport.is_none() { return setup.await; }
             #[cfg(target_os = "linux")]
@@ -560,7 +584,7 @@ async fn run_once<S: MediaSink>(
             setup::step("connection setup", Duration::from_secs(45), setup).await
         } => r,
         _ = request.changed() => return (sink, REQUEST_CHANGED.into()),
-        _ = turned_off(chans.want.clone()) => return (sink, USER_DISCONNECT.into()),
+        _ = turned_off_between(chans.want.clone(), &starting) => return (sink, USER_DISCONNECT.into()),
     };
     let Prepared { mut tunnel, usb, media: m, fb, info, services } = match prepared {
         Ok(Ok(p)) => p,
@@ -774,6 +798,7 @@ async fn prepare(
     transport: Option<Transport>,
     extras: UsbExtras,
     wifi_first: bool,
+    starting: &AtomicBool,
 ) -> Result<Result<Prepared, String>> {
     // A remembered explicit Wi-Fi selection must not prevent USB recovery.
     // Keep the user's request intact; only this setup attempt may use USB.
@@ -940,7 +965,10 @@ async fn prepare(
     }
 
     let route = select_audio_route(extras.for_usb(info.transport == Transport::Usb), media::audio_route);
-    let m = match media::start_with_audio_route(&mut t, 1, route).await {
+    starting.store(true, Ordering::Relaxed);
+    let started = media::start_with_audio_route(&mut t, 1, route).await;
+    starting.store(false, Ordering::Relaxed);
+    let m = match started {
         Err(error) if info.transport == Transport::Usb && setup::retry_media(&error) => {
             tracing::warn!(error = %format!("{error:#}"), "USB media setup failed; retrying once with a fresh tunnel");
             // A cancelled SYN or partial RemoteXPC reply must never be reused.
@@ -951,7 +979,10 @@ async fn prepare(
             t = open_tunnel(&provider).await?;
             usb = Some(provider.clone());
             services = Connector::usb(provider, &t);
-            media::start_with_audio_route(&mut t, 1, route).await?
+            starting.store(true, Ordering::Relaxed);
+            let started = media::start_with_audio_route(&mut t, 1, route).await;
+            starting.store(false, Ordering::Relaxed);
+            started?
         }
         result => result?,
     };

@@ -262,6 +262,9 @@ const DEFAULT_SIZE: usize = 2;
 /// Local patch: this is the iPads' (upstream 6); an iPhone's comes from its
 /// model, wide enough for the drawn body (present.rs `margin`).
 const BEZEL: f64 = 26.0;
+/// Closing waits at most this long for the phone to stop sharing its screen.
+#[cfg(windows)]
+const PHONE_RELEASE: Duration = Duration::from_secs(4);
 /// The panel handle stays this long after the pointer leaves the window.
 const BAR_LINGER: Duration = Duration::from_millis(600);
 /// While the display page shows, how often to check for the iPad.
@@ -1377,6 +1380,12 @@ impl App {
         self.display = None;
         self.tray = None;
         self.release_all();
+        // Out of sight at once; letting go of the phone (main) takes a moment.
+        self.bar = None;
+        self.panel = None;
+        if let Some(w) = &self.window {
+            w.set_visible(false);
+        }
         self.slot.quit();
         el.exit();
     }
@@ -2690,6 +2699,13 @@ fn main() -> Result<()> {
     let result = linux::main_glue::run_app(&mut event_loop, &mut app);
     #[cfg(target_os = "linux")]
     app.shutdown_linux();
+    // However the window went: the phone stops sharing its screen.
+    #[cfg(windows)]
+    if let Some(device) = app.device.take() {
+        let since = Instant::now();
+        let done = device.shutdown(PHONE_RELEASE);
+        tracing::info!("closing: {} the phone after {} ms", if done { "let go of" } else { "gave up waiting for" }, since.elapsed().as_millis());
+    }
     app.screenshot_pending = None;
     app.screenshot_editors.shutdown();
     result?;

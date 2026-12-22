@@ -44,34 +44,6 @@ impl RxTiming {
     }
 }
 
-pub(super) fn shutdown_network(
-    want: watch::Sender<bool>,
-    worker: std::thread::JoinHandle<()>,
-    timeout: Duration,
-) -> bool {
-    want.send_replace(false);
-    // Closing the last sender makes the disconnected session loop return.
-    drop(want);
-    wait_for_shutdown(worker, timeout)
-}
-
-pub(super) fn wait_for_shutdown(worker: std::thread::JoinHandle<()>, timeout: Duration) -> bool {
-    let deadline = std::time::Instant::now() + timeout;
-    while !worker.is_finished() {
-        let left = deadline.saturating_duration_since(std::time::Instant::now());
-        if left.is_zero() {
-            tracing::warn!("network shutdown timed out; detaching with session resources retained");
-            return false;
-        }
-        std::thread::sleep(left.min(Duration::from_millis(2)));
-    }
-    if worker.join().is_err() {
-        tracing::error!("network shutdown worker panicked");
-        return false;
-    }
-    true
-}
-
 pub(super) fn needs_pairing(e: &anyhow::Error) -> bool {
     // Classify explicit trust failures for the final recovery hint. Linux's
     // setup never rotates certificates with Pair; only usb_linux may restore
@@ -91,14 +63,6 @@ pub(super) fn needs_pairing(e: &anyhow::Error) -> bool {
             _ => false,
         },
     )
-}
-
-impl DeviceHandle {
-    /// Stop reconnecting and wait for the network runtime, including lockdown
-    /// StopSession/TLS cleanup. A timeout detaches the still-owning worker.
-    pub fn shutdown(self, timeout: Duration) -> bool {
-        shutdown_network(self.want, self._thread, timeout)
-    }
 }
 
 pub(super) async fn run_network<F: std::future::Future<Output = ()>>(session: F) {
@@ -210,66 +174,6 @@ mod input_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn shutdown_waits_for_disconnect_and_session_destructors() {
-        use std::sync::mpsc as channel;
-        let (want, mut receiver) = watch::channel(true);
-        let (closing, closed) = channel::channel();
-        let (release, wait) = channel::channel();
-        let worker = std::thread::spawn(move || {
-            let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .unwrap();
-            rt.block_on(async {
-                turned_off(receiver.clone()).await;
-                assert!(!*receiver.borrow_and_update());
-                assert!(receiver.changed().await.is_err(), "reconnect sender closed");
-            });
-            struct Cleanup(channel::Sender<()>, channel::Receiver<()>);
-            impl Drop for Cleanup {
-                fn drop(&mut self) {
-                    self.0.send(()).unwrap();
-                    self.1.recv().unwrap();
-                }
-            }
-            // Stand in for the runtime's StopSession/TLS destructors.
-            let _cleanup = Cleanup(closing, wait);
-        });
-        let (send, done) = channel::channel();
-        let shutdown = std::thread::spawn(move || {
-            send.send(shutdown_network(want, worker, Duration::from_secs(2)))
-                .unwrap();
-        });
-        closed.recv_timeout(Duration::from_secs(1)).unwrap();
-        assert!(done.recv_timeout(Duration::from_millis(20)).is_err());
-        release.send(()).unwrap();
-        assert!(done.recv_timeout(Duration::from_secs(1)).unwrap());
-        shutdown.join().unwrap();
-    }
-
-    #[test]
-    fn shutdown_timeout_retains_session_on_detached_worker() {
-        use std::sync::mpsc as channel;
-        let (want, _) = watch::channel(true);
-        let session = Arc::new(());
-        let retained = Arc::downgrade(&session);
-        let (release, wait) = channel::channel();
-        let (send, done) = channel::channel();
-        let worker = std::thread::spawn(move || {
-            wait.recv().unwrap();
-            drop(session);
-            send.send(()).unwrap();
-        });
-        let start = std::time::Instant::now();
-        assert!(!shutdown_network(want, worker, Duration::from_millis(10)));
-        assert!(start.elapsed() < Duration::from_secs(1));
-        assert!(retained.upgrade().is_some());
-        release.send(()).unwrap();
-        done.recv_timeout(Duration::from_secs(1)).unwrap();
-        assert!(retained.upgrade().is_none());
-    }
-
     #[test]
     fn automatic_setup_keeps_the_usb_budget_after_a_bounded_wifi_attempt() {
         assert_eq!(setup_limit(Some(Transport::Usb)), 120);
