@@ -1,7 +1,7 @@
 //! Copy the FFmpeg DLLs (LGPL shared build) next to the executable so it runs
 //! without touching PATH.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
@@ -38,9 +38,14 @@ fn copy_ffmpeg_dlls() {
         return;
     };
     let bin = PathBuf::from(ffmpeg).join("bin");
-    // OUT_DIR = target/<profile>/build/app-<hash>/out
+    // OUT_DIR is target/<profile>/build/app-<hash>/out, or since Cargo 1.100
+    // target/<profile>/build/app/<hash>/out: go up to `build`, however deep.
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let Some(profile_dir) = out.ancestors().nth(3) else { return };
+    let build = out.ancestors().find(|d| d.file_name().is_some_and(|n| n == "build"));
+    let Some(profile_dir) = build.and_then(Path::parent) else {
+        println!("cargo:warning=no build folder above {}; FFmpeg DLLs not copied", out.display());
+        return;
+    };
     let Ok(entries) = std::fs::read_dir(&bin) else {
         println!("cargo:warning=no FFmpeg bin dir at {}", bin.display());
         return;
