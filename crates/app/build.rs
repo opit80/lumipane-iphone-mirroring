@@ -10,13 +10,16 @@ fn main() {
     }
 }
 
-/// Icon (resource 1, also used as the window icon) and the version info
-/// shown in Explorer's file properties.
+/// Icon (resource 1, also used as the window icon), the version info shown
+/// in Explorer's file properties, and the manifest.
 fn embed_resources() {
     let icon = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../packaging/lumipane.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
+    let manifest = icon.with_file_name("Lumipane.manifest");
+    println!("cargo:rerun-if-changed={}", manifest.display());
     let mut res = winresource::WindowsResource::new();
     res.set_icon_with_id(icon.to_str().unwrap(), "1")
+        .set_manifest_file(manifest.to_str().unwrap())
         .set("ProductName", "Lumipane")
         .set("FileDescription", "Lumipane")
         .set("CompanyName", "opit80")

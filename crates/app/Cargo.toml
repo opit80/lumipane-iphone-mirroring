@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.0"
+version = "1.1.0"
 authors = ["opit80", "AnasSAV"]
 edition.workspace = true
 license.workspace = true
@@ -29,8 +29,9 @@ tracing-subscriber.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 display.workspace = true
-# Local patch: the control channel's named pipe (control/pipe.rs).
-windows = { workspace = true, features = ["Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_System_IO"] }
+# Local patch: the control channel's named pipe (control/pipe.rs), and the
+# update question's task dialogs (update/dialog.rs).
+windows = { workspace = true, features = ["Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_System_IO", "Win32_UI_Controls"] }
 windows-numerics = "=0.3.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]

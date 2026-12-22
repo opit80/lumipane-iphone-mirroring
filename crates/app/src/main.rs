@@ -77,6 +77,8 @@ mod settings;
 mod tray;
 #[cfg_attr(target_os = "linux", path = "linux/ui.rs")]
 mod ui;
+#[cfg(windows)]
+mod update;
 #[cfg_attr(target_os = "linux", path = "linux/winclip.rs")]
 mod winclip;
 
@@ -242,6 +244,9 @@ enum UserEvent {
     /// A terminal's command, and where its answer goes.
     #[cfg(windows)]
     Control(control::Request, control::Answer),
+    /// A newer Lumipane, or how updating to it goes.
+    #[cfg(windows)]
+    Update(update::Event),
 }
 
 /// Probe taps: count, pause before each (screen must be still), hold.
@@ -380,6 +385,8 @@ struct App {
     /// The agent setup guide (in the panel).
     #[cfg(windows)]
     guide: guide::Guide,
+    #[cfg(windows)]
+    updates: update::Updates,
 }
 
 impl App {
@@ -926,7 +933,7 @@ impl App {
     fn show_settings(&mut self) {
         let apps = self.link.and(self.doc_apps.as_deref());
         let chosen = device::docs::chosen();
-        let Some(choice) = settings::show(self.hwnd, apps, chosen.as_deref()) else {
+        let Some(choice) = settings::show(self.hwnd, apps, chosen.as_deref(), update::automatic()) else {
             return;
         };
         let (saved, place) = match &choice {
@@ -934,6 +941,8 @@ impl App {
                 (device::docs::choose(None), apps.and_then(|a| device::docs::pick(a, None)).map(|h| h.place()))
             }
             settings::Choice::App(h) => (device::docs::choose(Some(&h.bundle_id)), Some(h.place())),
+            settings::Choice::CheckUpdates => return self.check_for_updates(),
+            settings::Choice::AutomaticUpdates(on) => return self.set_automatic_updates(*on),
         };
         match (saved, place) {
             (Err(e), _) => {
@@ -1852,6 +1861,7 @@ impl ApplicationHandler<UserEvent> for App {
         {
             self.control_poll();
             self.guide_poll();
+            self.offer_update();
         }
         if !self.dropped.is_empty() {
             self.send_dropped();
@@ -2010,6 +2020,11 @@ impl ApplicationHandler<UserEvent> for App {
             #[cfg(windows)]
             UserEvent::Control(request, answer) => {
                 self.control_request(request, answer);
+                return;
+            }
+            #[cfg(windows)]
+            UserEvent::Update(ev) => {
+                self.update_event(el, ev);
                 return;
             }
             UserEvent::Orientation(generation, o) => {
@@ -2662,9 +2677,13 @@ fn main() -> Result<()> {
         control: control::Waiting::default(),
         #[cfg(windows)]
         guide: guide::Guide::new(),
+        #[cfg(windows)]
+        updates: update::Updates::default(),
     };
     #[cfg(windows)]
     control::serve(app.proxy.clone());
+    #[cfg(windows)]
+    update::watch(app.proxy.clone());
     #[cfg(windows)]
     let result = event_loop.run_app(&mut app);
     #[cfg(target_os = "linux")]

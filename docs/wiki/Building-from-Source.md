@@ -80,6 +80,7 @@ or iPad too: the unit tests cover parsing, layout and maths, not the phone.
 | `MIRROR_THEME=light\|dark` | Use this theme instead of following Windows |
 | `MIRROR_DISPLAY_SYSMEM=1` | iPad display: encode from system memory (comparison) |
 | `MIRROR_BITRATE=6\|12\|20\|40` | Experimental screen-video offer cap in integer Mbit/s, clamped to 1–100; default 6 (unset/invalid keeps the original offer). Applies to USB and Wi-Fi; use `--no-wifi` for USB comparisons. Restart to apply; the phone may choose a lower rate. Check `media offer: bitrate cap` / `media answer:` logs, panel/F10 bitrate and F9 latency. |
+| `MIRROR_UPDATE=0` | Don't look for a new version once a day (*Check for updates now* in the settings menu still works) |
 | `MIRROR_AUDIO=0` | Start with the iPhone's sound muted (<kbd>F8</kbd> unmutes; recordings still get it) |
 | `MIRROR_AUDIO_BUFFER_MS=40..250` | Starting audio buffer, default 120; it grows on dropouts (Wi-Fi drops out below ~120) |
 | `MIRROR_BODY_COLOR=<name>\|#rrggbb` | Colour of the drawn iPhone body ("natural", "Midnight Green", ...), when the phone's own isn't picked up |

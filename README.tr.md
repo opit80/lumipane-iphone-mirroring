@@ -110,9 +110,10 @@ Denetçisi açık olmalı; nasıl açılacağını `setup` komutu gösterir. Ger
 Ekranın, girdilerin, dosyaların ve panon yalnız bilgisayarınla iPhone'un arasında
 gider. Sunucu ve telemetri yok.
 
-Lumipane tek bir iş için internete çıkar: telefonda Apple'ın geliştirici
-hizmetlerini kurmak. Apple'ın disk görüntüsünü GitHub'dan indirir ve Apple'dan onay
-ister; bu istekte telefonun çip kimlikleri gönderilir.
+Lumipane iki iş için internete çıkar. Telefonda Apple'ın geliştirici hizmetlerini
+kurarken Apple'ın disk görüntüsünü GitHub'dan indirir ve Apple'dan onay ister; bu
+istekte telefonun çip kimlikleri gönderilir. Günde bir kez de GitHub'a yeni sürüm
+var mı diye sorar; sana sormadan hiçbir şey kurmaz.
 [Ne gönderilir, nasıl kapatılır](docs/wiki/Privacy-and-Security.md)
 
 ## Bilmen gerekenler

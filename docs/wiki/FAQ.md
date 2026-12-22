@@ -13,15 +13,22 @@ working until it's back on.
 **Does anything leave my PC or phone?**
 Your screen, input, files and clipboard don't: they go directly between the
 PC and the phone, over USB or your own network. Lumipane has no servers,
-accounts, analytics or update checks. The one exception is setting up
+accounts or analytics. It goes online for two things. One is setting up
 Apple's developer services on a phone, the first time and often after it
 restarts: like Xcode, Lumipane downloads Apple's Developer Disk Image from
 the [DeveloperDiskImage](https://github.com/doronz88/DeveloperDiskImage)
 repository on GitHub (once), and asks Apple's signing server
 (`gs.apple.com`) to approve it for the phone, which sends the phone's chip
 identifiers (including its ECID) over HTTP. Start Lumipane with
-`--no-auto-ddi` to turn that off. More in
-[Privacy and security](Privacy-and-Security.md).
+`--no-auto-ddi` to turn that off. The other is asking GitHub, once a day,
+whether there is a new version; it sends nothing about you, and you can turn
+it off in the settings menu. More in [Privacy and security](Privacy-and-Security.md).
+
+**How do I update?**
+Lumipane asks you when there is a new version, and updates itself if you say so.
+To look right away, right-click the bar (or click the gear) and choose *Check
+for updates now*. With the portable zip, download the new one and replace the
+folder. Your pairings and settings stay.
 
 **Which iPhones and iPads work?**
 Any on **iOS / iPadOS 27 or later**: Apple's screen sharing and control

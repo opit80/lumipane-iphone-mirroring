@@ -52,6 +52,9 @@ the pages are read in the repository.
    gh release create vX.Y.Z dist\Lumipane-Setup-X.Y.Z.exe dist\Lumipane-X.Y.Z-portable.zip dist\SHA256SUMS.txt `
      --target main --title "Lumipane X.Y.Z: …" --notes-file packaging\RELEASE_NOTES_X.Y.Z.md
    ```
+   Installed copies offer it within a day. They look at the release marked
+   *Latest*, its tag (`vX.Y.Z` exactly) and the file `Lumipane-Setup-X.Y.Z.exe`,
+   so keep those names; pre-releases are never offered.
 
 ## What ships, and its licences
 

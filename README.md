@@ -109,9 +109,10 @@ switched on; the `setup` command shows how. The rest is in
 Your screen, input, files and clipboard go only between your PC and your iPhone.
 There are no servers and no telemetry.
 
-Lumipane goes online for one thing: setting up Apple's developer services on a
-phone. It downloads Apple's disk image from GitHub and asks Apple to approve it,
-which sends the phone's chip identifiers. See
+Lumipane goes online for two things. To set up Apple's developer services on a
+phone, it downloads Apple's disk image from GitHub and asks Apple to approve it,
+which sends the phone's chip identifiers. And once a day it asks GitHub whether
+there is a new version; it never updates without asking you. See
 [what is sent, and how to turn it off](docs/wiki/Privacy-and-Security.md).
 
 ## Good to know

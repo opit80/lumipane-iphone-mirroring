@@ -57,11 +57,36 @@ Name: "{autodesktop}\Lumipane"; Filename: "{app}\Lumipane.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\Lumipane.exe"; Description: "{cm:LaunchProgram,Lumipane}"; Flags: nowait postinstall skipifsilent
+; Lumipane's own update (crates/app/src/update.rs) runs the setup silently and
+; asks for the new version to be opened.
+Filename: "{app}\Lumipane.exe"; Flags: nowait runasoriginaluser; Check: UpdatedByLumipane
 
 [Code]
 const
   AppleService = 'SYSTEM\CurrentControlSet\Services\Apple Mobile Device Service';
   AppleDevicesStore = 'ms-windows-store://pdp/?productid=9NP83LWLPZ9K';
+
+// Started by Lumipane itself, to update it.
+function UpdatedByLumipane: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
+
+// It closes as soon as this setup is running: give it time to finish (it may
+// be completing a recording). Setup closes whatever still holds its files.
+function InitializeSetup: Boolean;
+var
+  Waited: Integer;
+begin
+  Waited := 0;
+  if ExpandConstant('{param:RELAUNCH|0}') = '1' then
+    while CheckForMutexes('Local\Lumipane.SingleInstance') and (Waited < 30000) do
+    begin
+      Sleep(200);
+      Waited := Waited + 200;
+    end;
+  Result := True;
+end;
 
 // Lumipane talks to the iPhone through Apple's USB driver service, which
 // comes with the free Apple Devices app (or iTunes).

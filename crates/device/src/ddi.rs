@@ -40,7 +40,8 @@ pub async fn installed(t: &mut Tunnel) -> Result<Option<InstalledCryptex>> {
     Ok(installed_ddi(&mut t.adapter, &mut t.handshake).await?)
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
+/// Also checks Lumipane's own updates (app crate).
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let digest = ring::digest::digest(&ring::digest::SHA256, bytes);
     digest.as_ref().iter().map(|b| format!("{b:02x}")).collect()
 }

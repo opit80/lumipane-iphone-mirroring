@@ -1,10 +1,13 @@
 # Privacy and security
 
 Video, sound, input, files and the clipboard go directly between the PC and the
-iPhone, over USB or your own network. Lumipane has no servers, accounts,
-analytics or update checks.
+iPhone, over USB or your own network. Lumipane has no servers, accounts or
+analytics.
 
-## The one time Lumipane goes online
+It goes online for two things only, and both can be turned off: setting up
+Apple's developer services on a phone, and looking for a new version of itself.
+
+## Apple's developer services
 
 iOS needs Apple's Developer Disk Image on the phone before it offers screen
 sharing. When it's missing (the first connection, and often after the phone
@@ -20,6 +23,25 @@ restarts), Lumipane does what Xcode does:
 Nothing else is sent: not your screen, files or anything about you. To turn
 this off, start Lumipane with `--no-auto-ddi`; a phone then works only if the
 image is already on it.
+
+## Updates
+
+Once a day, while it is open, Lumipane asks GitHub (`api.github.com`) for the
+number of its latest release. Like any web request, GitHub sees your IP address;
+the request says only that it comes from Lumipane, nothing about you, your PC or
+your phone.
+
+When there is a newer version, Lumipane asks: **Update**, **Later** or **Skip
+this version**. Nothing is downloaded or installed before you choose *Update*.
+Then it downloads the setup from the release, checks it against the SHA-256
+GitHub gives for that file, and refuses to run it if they differ. That catches a
+damaged or swapped download; it doesn't replace a code signature, which Lumipane
+doesn't have.
+
+A portable copy, or one built from source, only opens the download page.
+
+To turn the daily check off, right-click the bar (or click the gear) and untick
+**Check for updates automatically**, or start Lumipane with `MIRROR_UPDATE=0`.
 
 ## The connection to the iPhone
 

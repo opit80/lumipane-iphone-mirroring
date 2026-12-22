@@ -1,7 +1,7 @@
 //! The settings menu: the gear button on the bar, or a right-click on the
-//! bar. For now it holds one choice: which app on the phone keeps the
-//! documents dropped on it (iOS only lets other programs save into apps
-//! that share files with a computer, see `device::docs`).
+//! bar. It holds which app on the phone keeps the documents dropped on it
+//! (iOS only lets other programs save into apps that share files with a
+//! computer, see `device::docs`), and Lumipane's own updates.
 
 use device::docs::Host;
 use windows::{
@@ -16,15 +16,20 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
-/// What the user picked for documents.
+/// What the user picked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Choice {
     /// Let Lumipane pick (VLC or Chrome first).
     Automatic,
     App(Host),
+    CheckUpdates,
+    /// Look for updates by itself from now on, or not.
+    AutomaticUpdates(bool),
 }
 
 const CMD_AUTO: i32 = 1;
+const CMD_UPDATE: i32 = 2;
+const CMD_UPDATE_AUTO: i32 = 3;
 const CMD_APP: i32 = 100;
 
 /// Which item is ticked: `None` for Automatic, or the app's index. A chosen
@@ -35,7 +40,7 @@ fn ticked(apps: &[Host], chosen: Option<&str>) -> Option<usize> {
 
 /// Show the menu at the pointer and return the pick. `apps` is `None`
 /// while no phone is connected.
-pub fn show(hwnd: isize, apps: Option<&[Host]>, chosen: Option<&str>) -> Option<Choice> {
+pub fn show(hwnd: isize, apps: Option<&[Host]>, chosen: Option<&str>, updates: bool) -> Option<Choice> {
     let hwnd = HWND(hwnd as _);
     unsafe {
         let m = CreatePopupMenu().ok()?;
@@ -59,6 +64,9 @@ pub fn show(hwnd: isize, apps: Option<&[Host]>, chosen: Option<&str>) -> Option<
                 note("Only apps that share files with a computer can be listed.");
             }
         }
+        let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
+        add(MF_STRING | if updates { MF_CHECKED } else { MENU_ITEM_FLAGS(0) }, CMD_UPDATE_AUTO, "Check for updates automatically");
+        add(MF_STRING, CMD_UPDATE, &format!("Check for updates now (this is {})", env!("CARGO_PKG_VERSION")));
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
         // Without this the menu stays open when clicking elsewhere.
@@ -68,6 +76,8 @@ pub fn show(hwnd: isize, apps: Option<&[Host]>, chosen: Option<&str>) -> Option<
         let _ = DestroyMenu(m);
         match cmd.0 {
             CMD_AUTO => Some(Choice::Automatic),
+            CMD_UPDATE => Some(Choice::CheckUpdates),
+            CMD_UPDATE_AUTO => Some(Choice::AutomaticUpdates(!updates)),
             n if n >= CMD_APP => apps?.get((n - CMD_APP) as usize).cloned().map(Choice::App),
             _ => None,
         }

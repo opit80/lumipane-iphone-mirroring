@@ -22,7 +22,7 @@ no jailbreak and no account, and your screen and files stay on your own devices.
 | [iPad as a display](iPad-as-a-Display.md) | An iPad as an extra monitor for Windows |
 | [Terminal and AI agents](Terminal-and-AI-Agents.md) | Drive the phone, and Safari pages, from scripts and agents |
 | [USB and Wi-Fi](USB-and-Wi-Fi.md) | Going wireless, and what makes Wi-Fi smooth |
-| [Privacy and security](Privacy-and-Security.md) | What goes where, and the one time Lumipane goes online |
+| [Privacy and security](Privacy-and-Security.md) | What goes where, and when Lumipane goes online |
 | [Troubleshooting](Troubleshooting.md) | When something doesn't work |
 | [FAQ](FAQ.md) | Common questions |
 
