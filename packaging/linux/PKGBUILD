@@ -1,0 +1,47 @@
+# Local checkout only: place lumipane-0.6.0.tar.gz beside this PKGBUILD.
+# See docs/wiki/Linux.md for the archive command; no upstream checkout is used.
+pkgname=lumipane
+pkgver=0.6.0
+pkgrel=2
+pkgdesc='Mirror and control an iPhone over USB or Wi-Fi (X11/XWayland)'
+arch=('x86_64')
+url='https://github.com/opit80/lumipane-iphone-mirroring'
+license=('MIT')
+# FFmpeg 9 ABI; do not use ffmpeg>=9 (Arch's epoch makes that ambiguous).
+# X11/XKB/Vulkan are dlopen dependencies, so ldd alone cannot discover them.
+depends=('glibc' 'gcc-libs' 'ffmpeg' 'libavcodec.so=63-64' 'libavutil.so=61-64' 'usbmuxd'
+         'vulkan-icd-loader' 'libx11' 'libxcb' 'libxi' 'libxrandr' 'libxcursor'
+         'libxkbcommon' 'libxkbcommon-x11' 'fontconfig' 'alsa-lib')
+makedepends=('cargo' 'clang' 'pkgconf' 'desktop-file-utils')
+optdepends=('xorg-xwayland: running in a Wayland session'
+            'vulkan-driver: GPU rendering (install the driver for your GPU)'
+            'ttf-dejavu: system fonts for status pages'
+            'kdialog: Save as dialog in the screenshot editor (KDE)'
+            'zenity: Save as dialog (GNOME/other)'
+            'pipewire-alsa: route ALSA output to PipeWire'
+            'libimobiledevice: idevice_id / idevicepair USB diagnostics')
+source=("lumipane-$pkgver.tar.gz")
+# The archive contains the user's current local changes.
+sha256sums=('SKIP')
+
+build() {
+    cd "$srcdir"
+    export LIBCLANG_PATH=/usr/lib FFMPEG_DIR=/usr
+    export CARGO_TARGET_DIR="$srcdir/target"
+    cargo build --release --locked --offline -p app
+    desktop-file-validate packaging/linux/Lumipane.desktop
+}
+
+package() {
+    cd "$srcdir"
+    install -Dm755 target/release/Lumipane "$pkgdir/usr/bin/lumipane"
+    install -Dm644 packaging/linux/Lumipane.desktop \
+        "$pkgdir/usr/share/applications/Lumipane.desktop"
+    local size
+    for size in 48 64 128 256; do
+        install -Dm644 "packaging/linux/icons/${size}x${size}/apps/Lumipane.png" \
+            "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/Lumipane.png"
+    done
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 packaging/linux/USB.md "$pkgdir/usr/share/doc/$pkgname/USB.md"
+}

@@ -1,0 +1,38 @@
+pkgbase = lumipane
+	pkgdesc = Mirror and control an iPhone over USB or Wi-Fi (X11/XWayland)
+	pkgver = 0.6.0
+	pkgrel = 2
+	url = https://github.com/opit80/lumipane-iphone-mirroring
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	makedepends = clang
+	makedepends = pkgconf
+	makedepends = desktop-file-utils
+	depends = glibc
+	depends = gcc-libs
+	depends = ffmpeg
+	depends = libavcodec.so=63-64
+	depends = libavutil.so=61-64
+	depends = usbmuxd
+	depends = vulkan-icd-loader
+	depends = libx11
+	depends = libxcb
+	depends = libxi
+	depends = libxrandr
+	depends = libxcursor
+	depends = libxkbcommon
+	depends = libxkbcommon-x11
+	depends = fontconfig
+	depends = alsa-lib
+	optdepends = xorg-xwayland: running in a Wayland session
+	optdepends = vulkan-driver: GPU rendering (install the driver for your GPU)
+	optdepends = ttf-dejavu: system fonts for status pages
+	optdepends = kdialog: Save as dialog in the screenshot editor (KDE)
+	optdepends = zenity: Save as dialog (GNOME/other)
+	optdepends = pipewire-alsa: route ALSA output to PipeWire
+	optdepends = libimobiledevice: idevice_id / idevicepair USB diagnostics
+	source = lumipane-0.6.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = lumipane

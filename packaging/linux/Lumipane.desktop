@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Lumipane
+Name[tr]=Lumipane
+Comment=Mirror and control an iPhone over USB or Wi-Fi
+Comment[tr]=iPhone ekranını USB veya Wi-Fi üzerinden yansıtın ve kontrol edin
+Exec=lumipane
+Icon=Lumipane
+Terminal=false
+Categories=Utility;
+Keywords=iPhone;iPad;iOS;mirror;screen;USB;
+Keywords[tr]=iPhone;iPad;iOS;yansıtma;ekran;USB;
+StartupWMClass=Lumipane

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Lumipane">
+<meta name="color-scheme" content="light dark">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Lumipane display</title>
+<style>
+  /* Night and sunrise, following the iPad's light or dark appearance. */
+  :root { --page: #FBF5EE; --ink: #221C2B; --soft: #62576B; --accent: #FFC23D; --on-accent: #1B1524; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #17151F; --ink: #F6EEE8; --soft: #B9AFC0; }
+  }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+               font-family: -apple-system, system-ui, sans-serif; }
+  /* The visible area, not 100vh: opened from the Home Screen, the page sits
+     below iPadOS's status bar, and 100vh (the whole screen) would push the
+     bottom of the picture off the screen. */
+  #screen { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* The PC's pointer, over the video: painted pixels, and a layer whose
+     white pixels invert what is below (the text I-beam). */
+  .ptr { position: fixed; left: 0; top: 0; transform-origin: 0 0; pointer-events: none;
+         image-rendering: pixelated; will-change: transform; }
+  #ptr-invert { mix-blend-mode: difference; }
+  #hud { position: fixed; left: 10px; top: 10px; font: 12px ui-monospace, monospace; color: #FFE3D8;
+         background: rgba(23,21,31,.72); padding: 4px 8px; border-radius: 6px; white-space: pre; }
+  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center;
+           justify-content: center; color: var(--ink); background: var(--page); text-align: center; padding: 24px; }
+  #cover svg { width: 132px; margin-bottom: 8px; }
+  #cover h1 { margin: 0; font-size: 26px; }
+  #cover p { margin: 0; color: var(--soft); font-size: 16px; max-width: 30em; }
+  #cover button { font: 600 18px -apple-system, sans-serif; color: var(--on-accent); background: var(--accent); border: 0;
+                  border-radius: 14px; padding: 14px 30px; }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<canvas id="ptr-invert" class="ptr" hidden></canvas>
+<canvas id="ptr-paint" class="ptr" hidden></canvas>
+<div id="hud" hidden></div>
+<div id="cover">
+  <svg viewBox="0 0 128 128" role="img" aria-label="Lumipane"><rect x="1" y="1" width="126" height="126" rx="28" fill="#17151F" stroke="#3A3648" stroke-width="2"/><path d="M37 76V32Q37 16 53 16H75Q91 16 91 32V76Z" fill="#FFF0DF"/><path d="M43 76A21 21 0 0 1 85 76Z" fill="#FFC23D"/><path d="M37 76H91V96Q91 112 75 112H53Q37 112 37 96Z" fill="#A3274B"/></svg>
+  <h1>Lumipane display</h1>
+  <p>This iPad becomes a second screen for your PC. Move your mouse onto it and use it like any other monitor.</p>
+  <button id="go">Start</button>
+  <p id="note">Tip: Share › Add to Home Screen opens it full screen, without Safari's bars.</p>
+</div>
+<script>
+'use strict';
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+const cover = document.getElementById('cover');
+let ws = null, decoder = null, codec = null, ts = 0, behind = false, started = false;
+const stats = { frames: 0, bytes: 0, decode: [], since: performance.now() };
+const queued = new Map();
+
+function nalTypes(au) {
+  const types = [];
+  for (let i = 0; i + 3 < au.length; i++) {
+    if (au[i] === 0 && au[i + 1] === 0 && au[i + 2] === 1) { types.push([au[i + 3] & 0x1f, i + 3]); i += 3; }
+  }
+  return types;
+}
+function codecOf(au) {
+  for (const [t, i] of nalTypes(au)) {
+    if (t === 7) {
+      const h = (b) => b.toString(16).padStart(2, '0');
+      return 'avc1.' + h(au[i + 1]) + h(au[i + 2]) + h(au[i + 3]);
+    }
+  }
+  return null;
+}
+const isKey = (au) => nalTypes(au).some(([t]) => t === 5);
+
+function say(text) { if (ws && ws.readyState === 1) ws.send(text); }
+
+function resetDecoder(why) {
+  if (why) say('decoder reset: ' + why);
+  if (decoder) { try { decoder.close(); } catch (e) {} }
+  decoder = null; codec = null; queued.clear();
+  say('k');
+}
+
+async function frame(au) {
+  stats.bytes += au.length;
+  if (!decoder) {
+    if (!isKey(au)) return;
+    codec = codecOf(au);
+    if (!codec) return;
+    const cfg = { codec, optimizeForLatency: true, hardwareAcceleration: 'prefer-hardware' };
+    const ok = await VideoDecoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
+    if (!ok.supported) { show('This iPad can’t decode ' + codec); return; }
+    decoder = new VideoDecoder({
+      output: (f) => {
+        if (canvas.width !== f.displayWidth || canvas.height !== f.displayHeight) {
+          canvas.width = f.displayWidth; canvas.height = f.displayHeight;
+          placePointer();
+        }
+        ctx.drawImage(f, 0, 0);
+        const t0 = queued.get(f.timestamp);
+        if (t0 !== undefined) { stats.decode.push(performance.now() - t0); queued.delete(f.timestamp); }
+        f.close();
+        stats.frames++;
+      },
+      error: (e) => resetDecoder(e && e.message),
+    });
+    decoder.configure(cfg);
+  }
+  // Decoding fell behind: drop pictures up to the next keyframe rather than
+  // let a backlog (delay, memory) build up.
+  const key = isKey(au);
+  if (key) behind = false;
+  else if (behind) return;
+  else if (decoder.decodeQueueSize > 4) { behind = true; say('behind, skipping to a keyframe'); say('k'); return; }
+  ts += 1;
+  queued.set(ts, performance.now());
+  try {
+    decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ts, data: au }));
+  } catch (e) { resetDecoder(e.message); }
+}
+
+function show(text) { hud.hidden = false; hud.textContent = text; }
+
+// The PC's pointer arrives apart from the video ("s" its shape, "p" where
+// its top-left is on the picture) and is drawn here, over it: moving the
+// mouse needs no video frame, and shows after just the network's delay.
+const ptr = { layers: [document.getElementById('ptr-paint'), document.getElementById('ptr-invert')], at: null, size: [0, 0] };
+function pointerShape(w, h, paint, invert) {
+  ptr.size = [w, h];
+  [paint, invert].forEach((data, i) => {
+    const c = ptr.layers[i];
+    c.width = Math.max(w, 1); c.height = Math.max(h, 1);
+    c.dataset.empty = data === '-' ? '1' : '';
+    if (data === '-') return;
+    const bytes = Uint8ClampedArray.from(atob(data), (ch) => ch.charCodeAt(0));
+    c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+  });
+  placePointer();
+}
+function placePointer() {
+  const visible = ptr.at && canvas.width && ptr.size[0];
+  ptr.layers.forEach((c) => { c.hidden = !visible || !!c.dataset.empty; });
+  if (!visible) return;
+  const r = canvas.getBoundingClientRect();
+  const s = Math.min(r.width / canvas.width, r.height / canvas.height);
+  const x = r.left + (r.width - canvas.width * s) / 2 + ptr.at[0] * s;
+  const y = r.top + (r.height - canvas.height * s) / 2 + ptr.at[1] * s;
+  for (const c of ptr.layers) c.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+}
+function pointerMessage(text) {
+  const f = text.split(' ');
+  if (f[0] === 's') pointerShape(+f[1], +f[2], f[3], f[4]);
+  else if (f[0] === 'p') { ptr.at = f[1] === '-' ? null : [+f[1], +f[2]]; placePointer(); }
+}
+window.addEventListener('resize', placePointer);
+
+function connect() {
+  ws = new WebSocket('ws://' + location.host + location.pathname.replace(/\/$/, '') + '/stream');
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (m) => typeof m.data === 'string' ? pointerMessage(m.data) : frame(new Uint8Array(m.data));
+  ws.onclose = (ev) => { resetDecoder(); ptr.at = null; placePointer(); show('Waiting for Lumipane… (' + ev.code + ')'); setTimeout(connect, 1000); };
+  ws.onopen = () => {
+    if (hud.textContent.startsWith('Waiting')) hud.textContent = '';
+    say(started ? 'reconnected' : 'page started');
+    started = true;
+  };
+}
+
+// Nobody touches a monitor, so keep the iPad from locking itself. Safari
+// drops the lock whenever the page is hidden; take it again on return.
+async function stayAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try { await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', stayAwake);
+
+// Full screen and the wake lock need a tap. The first tap (Start, or on
+// the picture when Lumipane opened the page itself) asks for both; later
+// taps show or hide the stats.
+let fullAsked = false;
+async function goFull() {
+  fullAsked = true;
+  const el = document.documentElement;
+  try { await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen && el.webkitRequestFullscreen()); } catch (e) {}
+  stayAwake();
+}
+canvas.addEventListener('click', () => {
+  if (!fullAsked) { goFull(); if (hud.textContent.startsWith('Tap')) hud.textContent = ''; return; }
+  hud.dataset.off = hud.dataset.off ? '' : '1';
+  hud.hidden = !!hud.dataset.off;
+});
+
+setInterval(() => {
+  const now = performance.now(), s = (now - stats.since) / 1000;
+  stats.decode.sort((a, b) => a - b);
+  const p50 = stats.decode.length ? stats.decode[stats.decode.length >> 1].toFixed(1) : '-';
+  if (ws && ws.readyState === 1 && !hud.dataset.off) {
+    show(`${canvas.width}x${canvas.height}  ${(stats.frames / s).toFixed(0)} fps  ${(stats.bytes * 8 / s / 1e6).toFixed(1)} Mbit/s  decode ${p50} ms`);
+  } else if (hud.dataset.off) { hud.hidden = true; }
+  stats.frames = 0; stats.bytes = 0; stats.decode = []; stats.since = now;
+}, 1000);
+
+function begin() {
+  if (!('VideoDecoder' in window)) { document.getElementById('note').textContent = 'This browser can’t decode the video here. Try Safari (iPadOS 16.4 or later).'; return false; }
+  cover.remove();
+  connect();
+  return true;
+}
+document.getElementById('go').addEventListener('click', () => { if (begin()) goFull(); });
+// Opened by Lumipane (the address ends in #auto): start at once; Lumipane
+// then taps the picture once for full screen. When the page was already
+// open at this address, only the #auto is new and Safari doesn't reload.
+function autoStart() {
+  if (location.hash === '#auto' && cover.isConnected && begin()) show('Tap for full screen');
+}
+autoStart();
+window.addEventListener('hashchange', autoStart);
+</script>
+</body>
+</html>

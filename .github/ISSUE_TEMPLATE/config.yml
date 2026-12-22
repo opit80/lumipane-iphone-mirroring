@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting guide
+    url: https://github.com/opit80/lumipane-iphone-mirroring/blob/main/docs/wiki/Troubleshooting.md
+    about: Most connection problems have a quick fix there.

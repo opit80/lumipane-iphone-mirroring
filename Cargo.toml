@@ -1,0 +1,96 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "spike", "spike-decode"]
+exclude = ["vendor/idevice"]
+default-members = ["crates/app"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+# idevice ships breaking changes every point release: keep it pinned exactly.
+idevice = { version = "=0.1.68", default-features = false, features = [
+  "ring",
+  "usbmuxd",
+  "core_device_proxy",
+  "tunnel_tcp_stack",
+  "rsd",
+  "core_device",
+  "display_stream",
+  "cryptexd",
+  "tss",
+  "mobile_image_mounter",
+  "amfi",
+  "springboardservices",
+  "remote_pairing",
+  "afc",
+  "house_arrest",
+  "installation_proxy",
+  "pair",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "sync", "fs", "io-util"] }
+plist = "1.8"
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+winit = "=0.30.13"
+ffmpeg-sys-next = { version = "=9.0.1", default-features = false, features = ["avcodec"] }
+
+mdns-sd = "=0.21.5"
+windows = { version = "=0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Direct3D_Fxc",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Foundation_Numerics",
+  "Win32_System_Threading",
+  "Win32_Security",
+  "Win32_System_Kernel",
+  "Win32_System_Performance",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_Media",
+  "Win32_Media_Audio",
+  "Win32_System_Console",
+  "Win32_Graphics_Dwm",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_LibraryLoader",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_Graphics_Imaging",
+  "Win32_System_Variant",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Registry",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Services",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+] }
+
+input = { path = "crates/input" }
+device = { path = "crates/device" }
+video = { path = "crates/video" }
+display = { path = "crates/display" }
+
+[profile.release]
+debug = 1
+
+# idevice 0.1.68 with Lumipane's changes to RemotePairing (the phone's
+# identity during Wi-Fi pair-verify): see vendor/idevice/MIRRORLY.md.
+[patch.crates-io]
+idevice = { path = "vendor/idevice" }

@@ -1,0 +1,41 @@
+[package]
+name = "device"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "iPhone connection, tunnel, media session, HID execution, reconnect"
+
+[dependencies]
+idevice.workspace = true
+tokio.workspace = true
+plist.workspace = true
+uuid.workspace = true
+anyhow.workspace = true
+serde = "1"
+# Web Inspector protocol messages (webinspector.rs).
+serde_json = "1"
+tracing.workspace = true
+input.workspace = true
+png = "0.17"
+# SHA-256 for the pinned Developer Disk Image payloads (already in the tree
+# through idevice).
+ring = "0.17"
+# Local time for the names of photos fetched from the phone.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+mdns-sd.workspace = true
+# The iPhone's identity check over Wi-Fi (wifi/identity.rs). The versions
+# idevice 0.1.68 already uses.
+chacha20poly1305 = "0.10"
+ed25519-dalek = "2"
+hkdf = "0.12"
+sha2 = "0.10"
+
+[dev-dependencies]
+x25519-dalek = "2"
+
+# Who listens on 127.0.0.1:27015 (amds). Windows only: the Linux port talks
+# to usbmuxd over its root-owned UNIX socket.
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
